@@ -74,10 +74,23 @@
 </main>
 <a class="support-float" id="supportButton" href="#" target="_blank" rel="noopener" aria-label="Contact customer support on WhatsApp"><span aria-hidden="true">●</span> Customer Support</a>
 <footer><div class="wrap"><strong>RYK PROPERTY HUB</strong><p>Independent local property listing directory for Rahim Yar Khan.</p><p>Always verify ownership and property documents before any transaction.</p><small>© <span id="year"></span> RYK Property Hub</small></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <script>
 const ADMIN_WHATSAPP = "92XXXXXXXXXX";
-const properties = [];
+let properties = [];
 function money(n){return "PKR " + Number(n).toLocaleString("en-PK");}
+async function loadProperties(){
+ try {
+  if(window.RYK_SUPABASE_URL && !window.RYK_SUPABASE_URL.includes('YOUR_')){
+   const client=window.supabase.createClient(window.RYK_SUPABASE_URL,window.RYK_SUPABASE_ANON_KEY);
+   const {data,error}=await client.from('properties').select('*').eq('status','active').order('created_at',{ascending:false});
+   if(error) throw error;
+   properties=(data||[]).map(p=>({...p,title:p.title,area:p.area,type:p.type,price:p.price,details:p.details,date:p.created_at,image_url:p.image_url||''}));
+  }
+ } catch(e){console.error('Could not load online property listings:',e);}
+ render();
+}
 function render(){
  const q=document.getElementById('q').value.toLowerCase();
  const type=document.getElementById('type').value;
@@ -88,14 +101,14 @@ function render(){
  if(sort==='new') rows.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  const root=document.getElementById('listings');
  if(!rows.length){root.innerHTML='<div class="empty"><strong>No verified property listings are available yet.</strong><p>Please contact Customer Support for assistance. Listings will appear here after verification.</p></div>';return;}
- root.innerHTML=rows.map(p=>{const msg=encodeURIComponent(`Assalam-o-Alaikum, I am interested in this property listed on RYK Property Hub: ${p.title}, ${p.area}. Please contact me with details.`);const wa=`https://wa.me/${ADMIN_WHATSAPP}?text=${msg}`;return `<article class="card"><div class="placeholder">⌂</div><div class="cardbody"><div class="tag">Administrator-managed listing</div><h3>${escapeHtml(p.title)}</h3><div class="muted">${escapeHtml(p.area)} · ${escapeHtml(p.type)}</div><div class="price">${money(p.price)}</div><div class="muted">${escapeHtml(p.details||'More details available on request')}</div><a class="btn" style="margin-top:12px" href="${wa}" target="_blank" rel="noopener">Request contact</a></div></article>`}).join('');
+ root.innerHTML=rows.map(p=>{const msg=encodeURIComponent(`Assalam-o-Alaikum, I am interested in this property listed on RYK Property Hub: ${p.title}, ${p.area}. Please contact me with details.`);const wa=`https://wa.me/${ADMIN_WHATSAPP}?text=${msg}`;return `<article class="card"><div class="placeholder" style="overflow:hidden">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}" style="width:100%;height:100%;object-fit:cover">` : "⌂"}</div><div class="cardbody"><div class="tag">Administrator-managed listing</div><h3>${escapeHtml(p.title)}</h3><div class="muted">${escapeHtml(p.area)} · ${escapeHtml(p.type)}</div><div class="price">${money(p.price)}</div><div class="muted">${escapeHtml(p.details||'More details available on request')}</div><a class="btn" style="margin-top:12px" href="${wa}" target="_blank" rel="noopener">Request contact</a></div></article>`}).join('');
 }
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 document.getElementById('year').textContent=new Date().getFullYear();
 const generalMsg=encodeURIComponent("Assalam-o-Alaikum, I would like to request information/contact about a property listed on RYK Property Hub.");
 document.getElementById('generalContact').href=`https://wa.me/${ADMIN_WHATSAPP}?text=${generalMsg}`;
 document.getElementById('supportButton').href=`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent("Assalam-o-Alaikum, I need customer support from RYK Property Hub.")}`;
-render();
+loadProperties();
 </script>
 </body>
 </html>
