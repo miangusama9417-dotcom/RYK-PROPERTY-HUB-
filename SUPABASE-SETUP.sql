@@ -12,6 +12,8 @@ create table if not exists public.properties (
   created_at timestamptz not null default now()
 );
 alter table public.properties enable row level security;
+grant select on public.properties to anon;
+grant select, insert, update, delete on public.properties to authenticated;
 drop policy if exists "Anyone can view active listings" on public.properties;
 create policy "Anyone can view active listings" on public.properties for select using (status = 'active');
 -- Replace YOUR_ADMIN_EMAIL with the exact email used for your Supabase admin account.
